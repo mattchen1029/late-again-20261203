@@ -18,6 +18,7 @@ import { join } from 'node:path';
 // The excuse itself: the smart lock did not just fail — it updated, forgot
 // its owner, and made him reintroduce himself to his own front door.
 // Straight-faced, one breath, and the joke is the twenty wasted minutes.
+// The line is 139 characters, inside the gate's 1–159 window.
 const LINE =
   'Sorry I\u2019m late \u2014 my smart lock updated overnight, forgot who I was, and made me reintroduce myself to my own front door for twenty minutes.';
 
