@@ -4,13 +4,15 @@
 //
 // The program writes the single excuse line to /output/entry.txt (the path
 // in MAKEFUN_OUTPUT_DIR, falling back to /output). The gate wants UTF-8
-// text of 1 to 159 characters, a single line, not only white space.
+// text of 1 to 159 characters, a single line, not only white space. After
+// writing, it reads the file back and refuses to finish unless the bytes
+// on disk match the line exactly, so a partial write can never ship.
 //
 // Run it locally with:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // then read out/entry.txt.
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // The excuse itself: the smart lock did not just fail — it updated, forgot
@@ -42,15 +44,22 @@ function validateLine(line: string): void {
   }
 }
 
-function writeEntry(line: string, outDir: string): void {
+function writeEntry(line: string, outDir: string): string {
   validateLine(line);
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, OUTPUT_NAME), line, 'utf-8');
+  const path = join(outDir, OUTPUT_NAME);
+  writeFileSync(path, line, 'utf-8');
+  // Read it back: the entry is only real if the bytes on disk match.
+  const written = readFileSync(path, 'utf-8');
+  if (written !== line) {
+    throw new Error('entry.txt on disk does not match the excuse line');
+  }
+  return path;
 }
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 console.log(
   `late-again: writing one excuse line (${LINE.length} chars) to ${outDir}/${OUTPUT_NAME}.`,
 );
-writeEntry(LINE, outDir);
-console.log('late-again: done.');
+const writtenPath = writeEntry(LINE, outDir);
+console.log(`late-again: done, verified ${writtenPath}.`);
